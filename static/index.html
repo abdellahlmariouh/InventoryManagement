@@ -3,301 +3,676 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inventory Management Tool</title>
+    <title>AbdeLog Logistics — Gestion & Optimisation des Stocks</title>
+    <meta name="description" content="Tableau de bord d'optimisation des stocks : segmentation ABC-XYZ, alertes de réapprovisionnement, scoring fournisseurs et simulateur What-If.">
+    <link rel="icon" type="image/png" href="/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="/static/style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js" defer></script>
 </head>
 <body>
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
     <div class="app-container">
         <!-- Sidebar -->
-        <aside class="sidebar">
+        <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
-                <a href="/" id="logo-link" class="logo-container">
-                    <img src="/logo.png" alt="Logo" class="logo">
+                <a href="#" id="logo-link" class="brand-logo-card" title="Retour à l'accueil">
+                    <img src="/logo.png" alt="AbdeLog Logistics" class="logo">
                 </a>
-                <h2 class="sidebar-title">Inventory Management Tool</h2>
+                <div class="brand-subtitle">Inventory Intelligence Suite</div>
             </div>
-            <nav class="nav-menu disabled" id="main-nav">
-                <a href="#" class="nav-item" data-target="dashboard">
-                    <i class="fas fa-chart-line"></i> <span>Dashboard</span>
+
+            <nav class="nav-menu disabled" id="main-nav" aria-label="Navigation principale">
+                <div class="nav-group-label">Analyse</div>
+                <a href="#dashboard" class="nav-item" data-target="dashboard">
+                    <i class="fas fa-chart-pie"></i>
+                    <span>Tableau de bord</span>
                 </a>
-                <a href="#" class="nav-item" data-target="abc-xyz">
-                    <i class="fas fa-layer-group"></i> <span>ABC-XYZ</span>
+                <a href="#abc-xyz" class="nav-item" data-target="abc-xyz">
+                    <i class="fas fa-border-all"></i>
+                    <span>Matrice ABC-XYZ</span>
                 </a>
-                <a href="#" class="nav-item" data-target="alerts">
-                    <i class="fas fa-exclamation-triangle"></i> <span>Alertes</span>
+                <a href="#alerts" class="nav-item" data-target="alerts">
+                    <i class="fas fa-bell"></i>
+                    <span>Alertes & Réappro</span>
+                    <span class="nav-badge hidden" id="nav-alerts-badge">0</span>
                 </a>
-                <a href="#" class="nav-item" data-target="suppliers">
-                    <i class="fas fa-industry"></i> <span>Fournisseurs</span>
+                <div class="nav-group-label">Pilotage</div>
+                <a href="#suppliers" class="nav-item" data-target="suppliers">
+                    <i class="fas fa-truck-loading"></i>
+                    <span>Fournisseurs</span>
                 </a>
-                <a href="#" class="nav-item" data-target="simulator">
-                    <i class="fas fa-sliders-h"></i> <span>Simulateur</span>
+                <a href="#simulator" class="nav-item" data-target="simulator">
+                    <i class="fas fa-sliders-h"></i>
+                    <span>Simulateur What-If</span>
                 </a>
             </nav>
+
             <div class="sidebar-footer">
-                <div class="upload-section">
-                    <label for="file-upload" class="custom-file-upload">
-                        <i class="fas fa-cloud-upload-alt"></i> Importer Excel/CSV
-                    </label>
-                    <input id="file-upload" type="file" hidden>
-                </div>
+                <button type="button" class="btn-sidebar-upload" id="sidebar-upload-btn">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <span>Importer Excel / CSV</span>
+                </button>
+                <input id="file-upload" type="file" accept=".xlsx,.xls,.csv" hidden>
+                <button type="button" class="btn-sidebar-reset hidden" id="reset-btn">
+                    <i class="fas fa-rotate-left"></i>
+                    <span>Réinitialiser les données</span>
+                </button>
+                <div class="sidebar-version">AbdeLog Logistics • Supply Chain</div>
             </div>
         </aside>
 
         <!-- Main Content -->
         <main class="main-content">
             <header class="top-header">
-                <h1 id="page-title">Bienvenue</h1>
-                <div class="user-info">
-                    <span id="data-status"><i class="fas fa-circle status-red"></i> Déconnecté</span>
+                <div class="header-left">
+                    <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Ouvrir le menu">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div>
+                        <h1 id="page-title">Bienvenue</h1>
+                        <p class="page-subtitle" id="page-subtitle">Importez vos données pour activer l'analyse complète de votre inventaire</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <span class="status-pill status-idle" id="data-status">
+                        <span class="status-dot"></span>
+                        <span id="data-status-text">Aucune donnée</span>
+                    </span>
+                    <button type="button" class="btn-header-demo" id="header-demo-btn">
+                        <i class="fas fa-flask"></i>
+                        <span>Données de test</span>
+                    </button>
                 </div>
             </header>
 
-            <!-- Floating Demo Button -->
-            <button id="load-demo-btn" class="floating-demo-btn">
-                <i class="fas fa-vial"></i> Données de Test
-            </button>
+            <div class="content-wrapper">
+                <!-- Welcome Section -->
+                <section id="welcome" class="content-section active">
+                    <div class="hero-card">
+                        <div class="hero-content">
+                            <span class="hero-badge"><i class="fas fa-sparkles"></i> Supply Chain Analytics</span>
+                            <h2>Pilotez et optimisez vos stocks en quelques secondes</h2>
+                            <p>Importez votre fichier Excel ou CSV pour calculer automatiquement vos stocks de sécurité, points de commande (ROP), quantités économiques (EOQ), segmentation ABC-XYZ et scores fournisseurs.</p>
 
-            <!-- Welcome Section -->
-            <section id="welcome" class="content-section active">
-                <div class="welcome-container glass">
-                    <div class="welcome-header">
-                        <h2>Prêt à optimiser vos stocks ?</h2>
-                        <p>Pour commencer, veuillez importer un fichier Excel ou CSV respectant la structure ci-dessous.</p>
+                            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Zone de dépôt de fichier Excel ou CSV">
+                                <div class="dropzone-icon">
+                                    <i class="fas fa-file-excel"></i>
+                                </div>
+                                <div class="dropzone-text">
+                                    <strong>Glissez-déposez votre fichier ici</strong>
+                                    <span>ou <span class="link-accent">parcourez votre ordinateur</span> (.xlsx, .xls, .csv — max 4 Mo sur Vercel)</span>
+                                </div>
+                            </div>
+
+                            <div class="hero-actions">
+                                <button type="button" class="btn-primary" id="welcome-upload-btn">
+                                    <i class="fas fa-file-import"></i> Importer un fichier
+                                </button>
+                                <button type="button" class="btn-secondary" id="load-demo-btn">
+                                    <i class="fas fa-flask"></i> Explorer avec les données de démo
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="hero-features">
+                            <div class="feature-tile">
+                                <div class="feature-icon blue"><i class="fas fa-border-all"></i></div>
+                                <div>
+                                    <h4>Segmentation ABC-XYZ</h4>
+                                    <p>Croisez valeur annuelle (Pareto) et variabilité de la demande.</p>
+                                </div>
+                            </div>
+                            <div class="feature-tile">
+                                <div class="feature-icon red"><i class="fas fa-bell"></i></div>
+                                <div>
+                                    <h4>Alertes & EOQ Priorisés</h4>
+                                    <p>Anticipez les ruptures et exportez vos quantités suggérées en CSV.</p>
+                                </div>
+                            </div>
+                            <div class="feature-tile">
+                                <div class="feature-icon teal"><i class="fas fa-sliders-h"></i></div>
+                                <div>
+                                    <h4>Simulateur What-If</h4>
+                                    <p>Testez l'impact d'un retard fournisseur ou d'un pic de demande sur le TCO.</p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    
-                    <div class="data-structure">
-                        <h3>Structure de Données Requise</h3>
-                        <div class="table-scroll">
-                            <table id="structure-table">
+
+                    <div class="card schema-card">
+                        <div class="card-header">
+                            <div>
+                                <h3><i class="fas fa-table"></i> Structure de données attendue</h3>
+                                <p class="card-desc">14 colonnes obligatoires (la casse et les espaces superflus sont normalisés automatiquement).</p>
+                            </div>
+                            <button type="button" class="btn-ghost" id="toggle-schema-btn">
+                                <i class="fas fa-chevron-up"></i> <span>Masquer</span>
+                            </button>
+                        </div>
+                        <div id="schema-body" class="table-responsive">
+                            <table class="data-table compact" id="structure-table">
                                 <thead>
                                     <tr>
                                         <th>Colonne</th>
                                         <th>Type</th>
                                         <th>Description</th>
+                                        <th>Exemple</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr><td>article_id</td><td>Texte</td><td>Identifiant unique de l'article</td></tr>
-                                    <tr><td>article_nom</td><td>Texte</td><td>Libellé de l'article</td></tr>
-                                    <tr><td>stock_actuel</td><td>Nombre</td><td>Quantité en stock</td></tr>
-                                    <tr><td>consommation_moyenne_jour</td><td>Nombre</td><td>Demande journalière moyenne</td></tr>
-                                    <tr><td>ecart_type_consommation</td><td>Nombre</td><td>Écart-type de la demande</td></tr>
-                                    <tr><td>delai_fournisseur_jours</td><td>Nombre</td><td>Lead time moyen (jours)</td></tr>
-                                    <tr><td>delai_ecart_type</td><td>Nombre</td><td>Variabilité du lead time</td></tr>
-                                    <tr><td>prix_unitaire</td><td>Nombre</td><td>Prix d'achat unitaire (MAD)</td></tr>
-                                    <tr><td>cout_commande</td><td>Nombre</td><td>Coût fixe par commande</td></tr>
-                                    <tr><td>taux_possession</td><td>Nombre</td><td>Taux de possession annuel</td></tr>
-                                    <tr><td>fournisseur_id</td><td>Texte</td><td>ID du fournisseur</td></tr>
-                                    <tr><td>fournisseur_nom</td><td>Texte</td><td>Nom du fournisseur</td></tr>
-                                    <tr><td>derniere_livraison_date</td><td>Date</td><td>Date de la dernière réception</td></tr>
-                                    <tr><td>quantite_commandee_en_cours</td><td>Nombre</td><td>Qté en commande ouverte</td></tr>
+                                    <tr><td><code>article_id</code></td><td><span class="type-pill">Texte</span></td><td>Identifiant unique de l'article</td><td>ART-001</td></tr>
+                                    <tr><td><code>article_nom</code></td><td><span class="type-pill">Texte</span></td><td>Libellé descriptif</td><td>Tissu Coton Premium</td></tr>
+                                    <tr><td><code>stock_actuel</code></td><td><span class="type-pill num">Nombre</span></td><td>Quantité physique disponible</td><td>150</td></tr>
+                                    <tr><td><code>consommation_moyenne_jour</code></td><td><span class="type-pill num">Nombre</span></td><td>Demande journalière moyenne</td><td>12.5</td></tr>
+                                    <tr><td><code>ecart_type_consommation</code></td><td><span class="type-pill num">Nombre</span></td><td>Écart-type de la demande</td><td>3.2</td></tr>
+                                    <tr><td><code>delai_fournisseur_jours</code></td><td><span class="type-pill num">Nombre</span></td><td>Lead time moyen (jours)</td><td>14</td></tr>
+                                    <tr><td><code>delai_ecart_type</code></td><td><span class="type-pill num">Nombre</span></td><td>Variabilité du lead time (jours)</td><td>2.5</td></tr>
+                                    <tr><td><code>prix_unitaire</code></td><td><span class="type-pill num">Nombre</span></td><td>Prix d'achat unitaire (MAD)</td><td>85.00</td></tr>
+                                    <tr><td><code>cout_commande</code></td><td><span class="type-pill num">Nombre</span></td><td>Coût fixe par commande (MAD)</td><td>250</td></tr>
+                                    <tr><td><code>taux_possession</code></td><td><span class="type-pill num">Nombre</span></td><td>Taux annuel de possession (0–1)</td><td>0.22</td></tr>
+                                    <tr><td><code>fournisseur_id</code></td><td><span class="type-pill">Texte</span></td><td>Code du fournisseur</td><td>FRN-01</td></tr>
+                                    <tr><td><code>fournisseur_nom</code></td><td><span class="type-pill">Texte</span></td><td>Raison sociale du fournisseur</td><td>Atlas Textile</td></tr>
+                                    <tr><td><code>derniere_livraison_date</code></td><td><span class="type-pill date">Date</span></td><td>Date de dernière réception</td><td>2026-04-15</td></tr>
+                                    <tr><td><code>quantite_commandee_en_cours</code></td><td><span class="type-pill num">Nombre</span></td><td>Quantité en commande ouverte</td><td>200</td></tr>
                                 </tbody>
                             </table>
                         </div>
                     </div>
+                </section>
 
-                    <div class="welcome-actions">
-                        <button onclick="document.getElementById('file-upload').click()" class="btn-primary">
-                            <i class="fas fa-file-import"></i> Importer Maintenant
-                        </button>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Dashboard Section -->
-            <section id="dashboard" class="content-section">
-                <div class="kpi-grid">
-                    <div class="kpi-card">
-                        <div class="kpi-icon"><i class="fas fa-check-circle"></i></div>
-                        <div class="kpi-data">
-                            <span class="kpi-label">Taux de Service</span>
-                            <h3 id="kpi-service">--</h3>
-                        </div>
-                    </div>
-                    <div class="kpi-card">
-                        <div class="kpi-icon"><i class="fas fa-money-bill-wave"></i></div>
-                        <div class="kpi-data">
-                            <span class="kpi-label">Valeur Stock</span>
-                            <h3 id="kpi-value">--</h3>
-                        </div>
-                    </div>
-                    <div class="kpi-card">
-                        <div class="kpi-icon"><i class="fas fa-bell"></i></div>
-                        <div class="kpi-data">
-                            <span class="kpi-label">Alertes Critiques</span>
-                            <h3 id="kpi-alerts">--</h3>
-                        </div>
-                    </div>
-                    <div class="kpi-card">
-                        <div class="kpi-icon"><i class="fas fa-box-open"></i></div>
-                        <div class="kpi-data">
-                            <span class="kpi-label">Ruptures</span>
-                            <h3 id="kpi-ruptures">--</h3>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="charts-row">
-                    <div class="chart-container glass">
-                        <h3>Niveaux de Stock</h3>
-                        <div id="stock-chart"></div>
-                    </div>
-                </div>
-
-                <div class="table-container glass">
-                    <h3>Top 10 Alertes Actives</h3>
-                    <table id="alerts-table">
-                        <thead>
-                            <tr>
-                                <th>Niveau</th>
-                                <th>Article</th>
-                                <th>Stock</th>
-                                <th>Jours Rupture</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- ABC-XYZ Section -->
-            <section id="abc-xyz" class="content-section">
-                <div class="charts-row">
-                    <div class="chart-container glass">
-                        <h3>Matrice ABC-XYZ</h3>
-                        <div id="abc-xyz-heatmap"></div>
-                    </div>
-                    <div class="chart-container glass">
-                        <h3>Analyse Valeur vs Variabilité</h3>
-                        <div id="abc-xyz-scatter"></div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Alerts Section -->
-            <section id="alerts" class="content-section">
-                <div class="table-container glass">
-                    <div class="table-header">
-                        <h3>Toutes les Alertes</h3>
-                        <button class="btn-action"><i class="fas fa-download"></i> CSV</button>
-                    </div>
-                    <table id="full-alerts-table">
-                        <thead>
-                            <tr>
-                                <th>Niveau</th>
-                                <th>Article</th>
-                                <th>Stock</th>
-                                <th>Fournisseur</th>
-                                <th>Qté Suggérée</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- Suppliers Section -->
-            <section id="suppliers" class="content-section">
-                <div class="table-container glass">
-                    <h3>Performance Fournisseurs</h3>
-                    <table id="suppliers-table">
-                        <thead>
-                            <tr>
-                                <th>Fournisseur</th>
-                                <th>Score</th>
-                                <th>Délai Moy</th>
-                                <th>Conformité</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-                <div class="chart-container glass" style="margin-top: 20px;">
-                    <div id="supplier-radar"></div>
-                </div>
-            </section>
-
-            <!-- Simulator Section -->
-            <section id="simulator" class="content-section">
-                <div class="simulator-layout">
-                    <div class="simulator-controls glass">
-                        <h3>Paramètres du Scénario</h3>
-                        <div class="control-item">
-                            <label>Taux de Service Cible (%)</label>
-                            <input type="range" id="sim-service" min="80" max="99" value="95">
-                            <span id="sim-service-val">95%</span>
-                        </div>
-                        <div class="control-item">
-                            <label>Variation Lead Time (jours)</label>
-                            <input type="range" id="sim-lead" min="-10" max="20" value="0">
-                            <span id="sim-lead-val">+0j</span>
-                        </div>
-                        <div class="control-item">
-                            <label>Variation Demande (%)</label>
-                            <input type="range" id="sim-demand" min="-50" max="100" value="0">
-                            <span id="sim-demand-val">+0%</span>
-                        </div>
-                        <div class="control-item">
-                            <label>Facteur Coût de Rupture (× Prix)</label>
-                            <input type="range" id="sim-shortage" min="1" max="10" value="2" step="0.5">
-                            <span id="sim-shortage-val">2.0x</span>
-                        </div>
-                        <button id="run-sim-btn" class="btn-primary" style="width: 100%; margin-top: 20px;">
-                            <i class="fas fa-play"></i> Simuler l'Impact
-                        </button>
-                    </div>
-
-                    <div class="simulator-results">
-                        <div class="sim-kpi-grid">
-                            <div class="kpi-card glass">
-                                <div class="kpi-label">Impact Coût Total</div>
-                                <h3 id="sim-kpi-cost">--</h3>
-                                <div id="sim-kpi-cost-delta" class="kpi-delta"></div>
-                            </div>
-                            <div class="kpi-card glass">
-                                <div class="kpi-label">Impact Capital (SS)</div>
-                                <h3 id="sim-kpi-cap">--</h3>
-                                <div id="sim-kpi-cap-delta" class="kpi-delta"></div>
-                            </div>
-                            <div class="kpi-card glass">
-                                <div class="kpi-label">Risque Rupture (Coût)</div>
-                                <h3 id="sim-kpi-rupt">--</h3>
-                                <div id="sim-kpi-rupt-delta" class="kpi-delta"></div>
+                <!-- Dashboard Section -->
+                <section id="dashboard" class="content-section">
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon blue"><i class="fas fa-check-double"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Taux de Service Global</span>
+                                <h3 id="kpi-service">--</h3>
+                                <span class="kpi-hint">Articles avec stock ≥ ROP</span>
                             </div>
                         </div>
-
-                        <div class="chart-container glass">
-                            <h3>Comparaison des Coûts : Actuel vs Simulé</h3>
-                            <div id="sim-chart"></div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon navy"><i class="fas fa-coins"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Valeur Stock Total</span>
+                                <h3 id="kpi-value">--</h3>
+                                <span class="kpi-hint" id="kpi-holding-hint">Coût possession : --</span>
+                            </div>
                         </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon red"><i class="fas fa-exclamation-circle"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Alertes Critiques</span>
+                                <h3 id="kpi-alerts">--</h3>
+                                <span class="kpi-hint">Stock sous sécurité (SS)</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon amber"><i class="fas fa-box-open"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Articles en Rupture</span>
+                                <h3 id="kpi-ruptures">--</h3>
+                                <span class="kpi-hint">Réappro immédiat requis</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon teal"><i class="fas fa-sync-alt"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Rotation Moyenne</span>
+                                <h3 id="kpi-rotation">--</h3>
+                                <span class="kpi-hint">Cycles / an</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon slate"><i class="fas fa-calendar-day"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Couverture Moyenne</span>
+                                <h3 id="kpi-coverage">--</h3>
+                                <span class="kpi-hint">Jours de stock moyen</span>
+                            </div>
+                        </div>
+                    </div>
 
-                        <div class="table-container glass" style="margin-top: 20px;">
-                            <h3>Détails par Article (Top 10)</h3>
-                            <table id="sim-table">
+                    <div class="card chart-card">
+                        <div class="card-header">
+                            <div>
+                                <h3>Niveaux de Stock vs ROP & Stock de Sécurité</h3>
+                                <p class="card-desc">Comparaison visuelle du stock actuel avec les seuils critiques (jusqu'à 30 articles affichés)</p>
+                            </div>
+                            <div class="filter-pills" id="stock-filter-pills">
+                                <button type="button" class="pill active" data-filter="ALL">Tous</button>
+                                <button type="button" class="pill" data-filter="CRITIQUE">Critique</button>
+                                <button type="button" class="pill" data-filter="PRÉVENTIF">Préventif</button>
+                                <button type="button" class="pill" data-filter="OK">OK</button>
+                            </div>
+                        </div>
+                        <div id="stock-chart" class="plotly-box"></div>
+                    </div>
+
+                    <div class="charts-grid-2">
+                        <div class="card chart-card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Répartition de la Valeur par Classe ABC</h3>
+                                    <p class="card-desc">Capital immobilisé en MAD selon Pareto</p>
+                                </div>
+                            </div>
+                            <div id="abc-donut-chart" class="plotly-box short"></div>
+                        </div>
+                        <div class="card chart-card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Santé du Portefeuille</h3>
+                                    <p class="card-desc">Nombre d'articles par statut opérationnel</p>
+                                </div>
+                            </div>
+                            <div id="status-bar-chart" class="plotly-box short"></div>
+                        </div>
+                    </div>
+
+                    <div class="card table-card">
+                        <div class="card-header">
+                            <div>
+                                <h3>Top 10 Alertes Actives</h3>
+                                <p class="card-desc">Articles classés par niveau d'urgence et jours avant rupture</p>
+                            </div>
+                            <button type="button" class="btn-ghost" id="goto-all-alerts-btn">
+                                <span>Voir toutes les alertes</span> <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table" id="alerts-table">
                                 <thead>
                                     <tr>
+                                        <th>Niveau</th>
                                         <th>Article</th>
-                                        <th>SS (Sim)</th>
-                                        <th>C. Poss (Sim)</th>
-                                        <th>C. Rupt (Sim)</th>
-                                        <th>Delta TCO</th>
+                                        <th class="num">Stock</th>
+                                        <th class="num">Jours Rupture</th>
+                                        <th class="num">EOQ Suggérée</th>
+                                        <th class="center">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody></tbody>
                             </table>
                         </div>
                     </div>
-                </div>
-            </section>
+                </section>
+
+                <!-- ABC-XYZ Section -->
+                <section id="abc-xyz" class="content-section">
+                    <div class="kpi-grid kpi-grid-3">
+                        <div class="kpi-card">
+                            <div class="kpi-icon red"><i class="fas fa-crown"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Classe A (80% de la valeur)</span>
+                                <h3 id="abc-count-a">--</h3>
+                                <span class="kpi-hint">Pilotage prioritaire</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon amber"><i class="fas fa-layer-group"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Classe B (15% de la valeur)</span>
+                                <h3 id="abc-count-b">--</h3>
+                                <span class="kpi-hint">Suivi intermédiaire</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon teal"><i class="fas fa-cubes"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Classe C (5% de la valeur)</span>
+                                <h3 id="abc-count-c">--</h3>
+                                <span class="kpi-hint">Réappro automatisé</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-grid-2">
+                        <div class="card chart-card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Matrice ABC-XYZ</h3>
+                                    <p class="card-desc">Nombre et part (%) d'articles par couple valeur / stabilité</p>
+                                </div>
+                            </div>
+                            <div id="abc-xyz-heatmap" class="plotly-box"></div>
+                        </div>
+                        <div class="card chart-card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Valeur Annuelle vs Variabilité (CV)</h3>
+                                    <p class="card-desc">Échelle logarithmique — taille proportionnelle au stock</p>
+                                </div>
+                            </div>
+                            <div id="abc-xyz-scatter" class="plotly-box"></div>
+                        </div>
+                    </div>
+
+                    <div class="card table-card">
+                        <div class="card-header">
+                            <div>
+                                <h3>Détail de la Classification</h3>
+                                <p class="card-desc">Filtrez par segment ou recherchez un article</p>
+                            </div>
+                            <div class="table-controls">
+                                <div class="search-box">
+                                    <i class="fas fa-search"></i>
+                                    <input type="text" id="abc-search" placeholder="Rechercher un article...">
+                                </div>
+                                <div class="filter-pills" id="abc-filter-pills">
+                                    <button type="button" class="pill active" data-filter="ALL">Tous</button>
+                                    <button type="button" class="pill" data-filter="A">A</button>
+                                    <button type="button" class="pill" data-filter="B">B</button>
+                                    <button type="button" class="pill" data-filter="C">C</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table" id="abc-detail-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Article</th>
+                                        <th class="center">Segment</th>
+                                        <th class="num">Valeur Annuelle</th>
+                                        <th class="num">Coeff. Var (CV)</th>
+                                        <th class="num">Stock Actuel</th>
+                                        <th class="center">Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Alerts Section -->
+                <section id="alerts" class="content-section">
+                    <div class="summary-strip" id="alerts-summary-strip">
+                        <button type="button" class="summary-chip active" data-level="ALL">
+                            <span>Toutes</span>
+                            <strong id="alert-cnt-all">0</strong>
+                        </button>
+                        <button type="button" class="summary-chip red" data-level="CRITIQUE">
+                            <span>Critique</span>
+                            <strong id="alert-cnt-crit">0</strong>
+                        </button>
+                        <button type="button" class="summary-chip amber" data-level="PRÉVENTIF">
+                            <span>Préventif</span>
+                            <strong id="alert-cnt-prev">0</strong>
+                        </button>
+                        <button type="button" class="summary-chip yellow" data-level="SURVEILLANCE">
+                            <span>Surveillance</span>
+                            <strong id="alert-cnt-surv">0</strong>
+                        </button>
+                        <button type="button" class="summary-chip slate" data-level="DORMANT">
+                            <span>Dormant</span>
+                            <strong id="alert-cnt-dorm">0</strong>
+                        </button>
+                    </div>
+
+                    <div class="card table-card">
+                        <div class="card-header">
+                            <div>
+                                <h3>Alertes de Réapprovisionnement</h3>
+                                <p class="card-desc" id="alerts-count-label">Liste complète triée par priorité opérationnelle</p>
+                            </div>
+                            <div class="table-controls">
+                                <div class="search-box">
+                                    <i class="fas fa-search"></i>
+                                    <input type="text" id="alerts-search" placeholder="Article ou fournisseur...">
+                                </div>
+                                <button type="button" class="btn-primary btn-sm" id="export-alerts-btn">
+                                    <i class="fas fa-download"></i> Exporter CSV
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="data-table" id="full-alerts-table">
+                                <thead>
+                                    <tr>
+                                        <th>Niveau</th>
+                                        <th>Article</th>
+                                        <th class="num">Stock</th>
+                                        <th class="num">Jours Rupture</th>
+                                        <th>Fournisseur</th>
+                                        <th class="num">Qté Suggérée</th>
+                                        <th>Date Limite</th>
+                                        <th class="center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Suppliers Section -->
+                <section id="suppliers" class="content-section">
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon navy"><i class="fas fa-industry"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Fournisseurs Actifs</span>
+                                <h3 id="sup-count">--</h3>
+                                <span class="kpi-hint">Évalués sur 3 critères</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon blue"><i class="fas fa-award"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Score Fiabilité Moyen</span>
+                                <h3 id="sup-avg-score">--</h3>
+                                <span class="kpi-hint">Pondération 40 / 30 / 30</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon teal"><i class="fas fa-clock"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Délai Moyen Réel</span>
+                                <h3 id="sup-avg-lead">--</h3>
+                                <span class="kpi-hint">Jours calendaires</span>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon amber"><i class="fas fa-check-circle"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Conformité Moyenne</span>
+                                <h3 id="sup-avg-conf">--</h3>
+                                <span class="kpi-hint">Couverture commandes en cours</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-grid-suppliers">
+                        <div class="card table-card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Classement des Fournisseurs</h3>
+                                    <p class="card-desc">Score composite basé sur Délai (40%), Conformité (30%) et Régularité (30%)</p>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table" id="suppliers-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Fournisseur</th>
+                                            <th>Score Fiabilité</th>
+                                            <th class="num">Délai Moy.</th>
+                                            <th class="num">Conformité</th>
+                                            <th class="num">Articles</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="card chart-card">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Profil Multi-Critères (Top 5)</h3>
+                                    <p class="card-desc">Comparaison visuelle Délai, Conformité et Régularité</p>
+                                </div>
+                            </div>
+                            <div id="supplier-radar" class="plotly-box"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Simulator Section -->
+                <section id="simulator" class="content-section">
+                    <div class="simulator-layout">
+                        <div class="card simulator-controls">
+                            <div class="card-header tight">
+                                <div>
+                                    <h3>Paramètres du Scénario</h3>
+                                    <p class="card-desc">Ajustez les variables pour mesurer l'impact TCO</p>
+                                </div>
+                            </div>
+
+                            <div class="presets-group">
+                                <span class="presets-label">Scénarios rapides</span>
+                                <div class="preset-chips">
+                                    <button type="button" class="preset-chip" data-preset="baseline">Actuel</button>
+                                    <button type="button" class="preset-chip" data-preset="service98">Service 98%</button>
+                                    <button type="button" class="preset-chip" data-preset="crisis">Crise +10j</button>
+                                    <button type="button" class="preset-chip" data-preset="surge">Pic +30%</button>
+                                </div>
+                            </div>
+
+                            <div class="control-item">
+                                <div class="control-top">
+                                    <label for="sim-service">Taux de Service Cible</label>
+                                    <span class="control-value" id="sim-service-val">95%</span>
+                                </div>
+                                <input type="range" id="sim-service" min="80" max="99" value="95" step="1">
+                                <div class="control-scale"><span>80%</span><span>99%</span></div>
+                            </div>
+
+                            <div class="control-item">
+                                <div class="control-top">
+                                    <label for="sim-lead">Variation Lead Time</label>
+                                    <span class="control-value" id="sim-lead-val">+0j</span>
+                                </div>
+                                <input type="range" id="sim-lead" min="-10" max="20" value="0" step="1">
+                                <div class="control-scale"><span>-10j</span><span>+20j</span></div>
+                            </div>
+
+                            <div class="control-item">
+                                <div class="control-top">
+                                    <label for="sim-demand">Variation Demande</label>
+                                    <span class="control-value" id="sim-demand-val">+0%</span>
+                                </div>
+                                <input type="range" id="sim-demand" min="-50" max="100" value="0" step="5">
+                                <div class="control-scale"><span>-50%</span><span>+100%</span></div>
+                            </div>
+
+                            <div class="control-item">
+                                <div class="control-top">
+                                    <label for="sim-shortage">Facteur Coût de Rupture</label>
+                                    <span class="control-value" id="sim-shortage-val">2.0x</span>
+                                </div>
+                                <input type="range" id="sim-shortage" min="1" max="10" value="2" step="0.5">
+                                <div class="control-scale"><span>1x Prix</span><span>10x Prix</span></div>
+                            </div>
+
+                            <button type="button" id="run-sim-btn" class="btn-primary btn-block">
+                                <i class="fas fa-play"></i> Lancer la simulation
+                            </button>
+                        </div>
+
+                        <div class="simulator-results">
+                            <div class="kpi-grid kpi-grid-3">
+                                <div class="kpi-card stacked">
+                                    <span class="kpi-label">Coût Total Simulé (TCO)</span>
+                                    <h3 id="sim-kpi-cost">--</h3>
+                                    <div id="sim-kpi-cost-delta" class="kpi-delta">--</div>
+                                </div>
+                                <div class="kpi-card stacked">
+                                    <span class="kpi-label">Capital Stock de Sécurité</span>
+                                    <h3 id="sim-kpi-cap">--</h3>
+                                    <div id="sim-kpi-cap-delta" class="kpi-delta">--</div>
+                                </div>
+                                <div class="kpi-card stacked">
+                                    <span class="kpi-label">Coût Risque de Rupture</span>
+                                    <h3 id="sim-kpi-rupt">--</h3>
+                                    <div id="sim-kpi-rupt-delta" class="kpi-delta">--</div>
+                                </div>
+                            </div>
+
+                            <div class="card chart-card">
+                                <div class="card-header">
+                                    <div>
+                                        <h3>Comparaison des Coûts : Actuel vs Simulé</h3>
+                                        <p class="card-desc">Décomposition Commande, Possession et Rupture sur les 10 articles les plus impactés</p>
+                                    </div>
+                                </div>
+                                <div id="sim-chart" class="plotly-box"></div>
+                            </div>
+
+                            <div class="card table-card">
+                                <div class="card-header">
+                                    <div>
+                                        <h3>Top 15 Articles par Impact Financier</h3>
+                                        <p class="card-desc">Trié par variation absolue du coût total (TCO)</p>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="data-table" id="sim-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Article</th>
+                                                <th class="num">SS Simulé</th>
+                                                <th class="num">C. Possession</th>
+                                                <th class="num">C. Rupture</th>
+                                                <th class="num">Delta TCO</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
         </main>
     </div>
 
+    <!-- Alert Detail Modal -->
+    <div class="modal-overlay hidden" id="alert-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <span class="badge" id="modal-badge">--</span>
+                    <h3 id="modal-title">Détails de l'alerte</h3>
+                </div>
+                <button type="button" class="modal-close" id="modal-close" aria-label="Fermer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" id="modal-close-btn">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <!-- Loader Overlay -->
     <div id="loader" class="loader-overlay hidden">
-        <div class="spinner"></div>
+        <div class="loader-card">
+            <div class="spinner"></div>
+            <span id="loader-text">Analyse en cours...</span>
+        </div>
     </div>
 
     <script src="/static/script.js"></script>
