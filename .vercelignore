@@ -1,0 +1,10 @@
+# Exclude non-runtime files from Vercel deployment
+tests/
+uploads/
+data/
+__pycache__/
+*.pyc
+.vscode/
+generate_sample.py
+simulateur_stock_interactif.html
+render.yaml
