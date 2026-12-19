@@ -974,11 +974,11 @@ function renderSimChart(details) {
     const traces = [
         { x: ids, y: sample.map((d) => d.cout_cmd_actuel), name: 'Commande (Act)', type: 'bar', offsetgroup: 'act', marker: { color: '#0b2545' } },
         { x: ids, y: sample.map((d) => d.cout_poss_actuel), name: 'Possession (Act)', type: 'bar', offsetgroup: 'act', base: sample.map((d) => d.cout_cmd_actuel), marker: { color: '#334155' } },
-        { x: ids, y: sample.map((d) => d.cout_rupt_actuel), name: 'Rupture (Act)', type: 'bar', offsetgroup: 'act', base: sample.map((d) => d.cout_cmd_actuel + d.cout_poss_actuel), marker: { color: '#94a3b8' } },
+        { x: ids, y: sample.map((d) => d.cout_rupt_actuel), name: 'Rupture (Act)', type: 'bar', offsetgroup: 'act', base: sample.map((d) => d.cout_cmd_actuel + d.cout_poss_actuel), marker: { color: '#64748b' } },
 
-        { x: ids, y: sample.map((d) => d.cout_cmd_simule), name: 'Commande (Sim)', type: 'bar', offsetgroup: 'sim', marker: { color: '#0284c7' } },
-        { x: ids, y: sample.map((d) => d.cout_poss_simule), name: 'Possession (Sim)', type: 'bar', offsetgroup: 'sim', base: sample.map((d) => d.cout_cmd_simule), marker: { color: '#38bdf8' } },
-        { x: ids, y: sample.map((d) => d.cout_rupt_simule), name: 'Rupture (Sim)', type: 'bar', offsetgroup: 'sim', base: sample.map((d) => d.cout_cmd_simule + d.cout_poss_simule), marker: { color: '#dc2626' } },
+        { x: ids, y: sample.map((d) => d.cout_cmd_simule), name: 'Commande (Sim)', type: 'bar', offsetgroup: 'sim', marker: { color: '#0369a1' } },
+        { x: ids, y: sample.map((d) => d.cout_poss_simule), name: 'Possession (Sim)', type: 'bar', offsetgroup: 'sim', base: sample.map((d) => d.cout_cmd_simule), marker: { color: '#0ea5e9' } },
+        { x: ids, y: sample.map((d) => d.cout_rupt_simule), name: 'Rupture (Sim)', type: 'bar', offsetgroup: 'sim', base: sample.map((d) => d.cout_cmd_simule + d.cout_poss_simule), marker: { color: '#b91c1c' } },
     ];
 
     Plotly.newPlot(el, traces, basePlotlyLayout({
@@ -1039,11 +1039,11 @@ function showLoader(show, text = 'Analyse en cours...') {
 function basePlotlyLayout(overrides) {
     return Object.assign(
         {
-            font: { family: 'Inter, sans-serif', color: '#334155', size: 12 },
+            font: { family: 'Inter, sans-serif', color: '#0f172a', size: 12 },
             paper_bgcolor: 'rgba(0,0,0,0)',
             plot_bgcolor: 'rgba(0,0,0,0)',
             hovermode: 'closest',
-            hoverlabel: { bgcolor: '#0b2545', font: { color: '#fff', family: 'Inter' } },
+            hoverlabel: { bgcolor: '#0b2545', font: { color: '#ffffff', family: 'Inter' } },
         },
         overrides
     );
@@ -1076,10 +1076,10 @@ function getBadgeClass(niveau) {
 }
 
 function getStatusColor(statut) {
-    if (statut === 'CRITIQUE') return '#dc2626';
-    if (statut === 'PRÉVENTIF') return '#d97706';
-    if (statut === 'OK') return '#059669';
-    return '#64748b';
+    if (statut === 'CRITIQUE') return '#b91c1c';
+    if (statut === 'PRÉVENTIF') return '#b45309';
+    if (statut === 'OK') return '#047857';
+    return '#475569';
 }
 
 function escapeHtml(str) {
