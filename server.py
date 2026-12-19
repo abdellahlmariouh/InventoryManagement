@@ -163,6 +163,16 @@ def serve_logo():
     return send_from_directory(BASE_DIR, 'logo.png')
 
 
+@app.route('/favicon.png')
+def serve_favicon_png():
+    return send_from_directory(app.static_folder, 'favicon.png')
+
+
+@app.route('/favicon.ico')
+def serve_favicon_ico():
+    return send_from_directory(app.static_folder, 'favicon.ico')
+
+
 @app.route('/api/health', methods=['GET'])
 def health():
     return jsonify({
